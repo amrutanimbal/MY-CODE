@@ -1,0 +1,54 @@
+
+def dls(graph, node, goal, depth, path):
+
+    print("Visiting:", node)
+
+    if node == goal:
+        return path + [node]
+
+    if depth == 0:
+        return None
+
+    for child in graph[node]:
+        if child not in path:
+            result = dls(graph, child, goal, depth - 1, path + [node])
+
+            if result:
+                return result
+
+    return None
+
+
+def ids(graph, start, goal):
+
+    for depth in range(10):
+        print("\nDepth Limit:", depth)
+
+        result = dls(graph, start, goal, depth, [])
+
+        if result:
+            print("\nGoal Found!")
+            return result
+
+    return None
+
+
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': [],
+    'E': [],
+    'F': [],
+    'G': []
+}
+
+start = 'A'
+goal = 'G'
+
+result = ids(graph, start, goal)
+
+if result:
+    print("Solution Path:", result)
+else:
+    print("Goal Not Found!")
