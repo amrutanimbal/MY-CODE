@@ -1,0 +1,79 @@
+
+# 8 Puzzle using Depth First Search (DFS)
+
+def display(state):
+    for i in range(0, 9, 3):
+        print(state[i:i+3])
+    print()
+
+def dfs(start, goal):
+    stack = [(start, [])]
+    visited = set()
+
+    while stack:
+        state, path = stack.pop()
+
+        if state == goal:
+            return path + [state]
+
+        if state in visited:
+            continue
+
+        visited.add(state)
+
+        zero = state.index(0)
+        row = zero // 3
+        col = zero % 3
+
+        moves = [
+            (-1, 0),  # Up
+            (1, 0),   # Down
+            (0, -1),  # Left
+            (0, 1)    # Right
+        ]
+
+        for dr, dc in moves:
+            r = row + dr
+            c = col + dc
+
+            if 0 <= r < 3 and 0 <= c < 3:
+                new_zero = r * 3 + c
+
+                new_state = list(state)
+                new_state[zero], new_state[new_zero] = (
+                    new_state[new_zero], new_state[zero]
+                )
+
+                new_state = tuple(new_state)
+
+                if new_state not in visited:
+                    stack.append((new_state, path + [state]))
+
+    return None
+
+
+# Get input from user
+print("Enter initial state (0 represents blank):")
+start = tuple(map(int, input().split()))
+
+print("Enter goal state:")
+goal = tuple(map(int, input().split()))
+
+if len(start) != 9 or len(goal) != 9:
+    print("Invalid input! Enter exactly 9 numbers.")
+elif set(start) != set(range(9)) or set(goal) != set(range(9)):
+    print("Invalid puzzle! Enter numbers from 0 to 8 exactly once.")
+else:
+    print("\nSolving using DFS...\n")
+
+    result = dfs(start, goal)
+
+    if result:
+        print("Solution found!")
+        print("Number of moves:", len(result) - 1)
+
+        for i, state in enumerate(result):
+            print("Step", i)
+            display(state)
+    else:
+        print("No solution found!")
