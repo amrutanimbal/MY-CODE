@@ -1,0 +1,75 @@
+
+# 8 Queens using Simulated Annealing
+
+import random
+import math
+
+def conflicts(board):
+    count = 0
+
+    for i in range(8):
+        for j in range(i + 1, 8):
+            if abs(board[i] - board[j]) == abs(i - j):
+                count += 1
+
+    return count
+
+
+def simulated_annealing():
+    for restart in range(1000):
+
+        # Random initial arrangement
+        board = list(range(8))
+        random.shuffle(board)
+
+        temperature = 5.0
+
+        for step in range(20000):
+
+            current = conflicts(board)
+
+            if current == 0:
+                return board, restart
+
+            # Select two queens and swap their rows
+            i, j = random.sample(range(8), 2)
+
+            new_board = board[:]
+            new_board[i], new_board[j] = new_board[j], new_board[i]
+
+            new_conflicts = conflicts(new_board)
+            difference = new_conflicts - current
+
+            # Accept better or sometimes worse moves
+            if difference < 0:
+                board = new_board
+
+            elif random.random() < math.exp(-difference / temperature):
+                board = new_board
+
+            # Reduce temperature
+            temperature *= 0.9995
+
+    return None, 1000
+
+
+# Main program
+solution, restarts = simulated_annealing()
+
+if solution:
+    print("Solution Found!")
+    print("\nChessboard:")
+
+    for row in range(8):
+        for col in range(8):
+            if solution[col] == row:
+                print("Q", end=" ")
+            else:
+                print(".", end=" ")
+        print()
+
+    print("\nNumber of Conflicts:", conflicts(solution))
+    print("Number of Restarts:", restarts)
+
+else:
+    print("Solution not found! Run again.")
