@@ -1,0 +1,30 @@
+
+# Vacuum Cleaner Agent with User Input
+
+A = input("Enter status of Room A (Dirty/Clean): ").capitalize()
+B = input("Enter status of Room B (Dirty/Clean): ").capitalize()
+
+rooms = {'A': A, 'B': B}
+
+location = input("Enter starting room (A/B): ").upper()
+
+while True:
+    print("\nCurrent Location:", location)
+
+    if rooms[location] == "Dirty":
+        print("Room is Dirty. Cleaning...")
+        rooms[location] = "Clean"
+        print("Room cleaned successfully!")
+    else:
+        print("Room is already Clean.")
+
+    if location == 'A':
+        location = 'B'
+    else:
+        location = 'A'
+
+    if rooms['A'] == 'Clean' and rooms['B'] == 'Clean':
+        print("\nBoth rooms are Clean!")
+        break
+
+print("Final Room Status:", rooms)
