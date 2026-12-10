@@ -1,0 +1,186 @@
+
+import re
+
+# Read and tokenize the expression
+def tokenize(s):
+    pattern = r'\s*(<->|->|[()~&|]|[A-Za-z_][A-Za-z0-9_]*(?:\([^()]*\))?)'
+    return re.findall(pattern, s)
+
+
+# Parse the expression
+def parse(tokens):
+    pos = [0]
+
+    def expression():
+        return biconditional()
+
+    def biconditional():
+        node = implication()
+        while pos[0] < len(tokens) and tokens[pos[0]] == '<->':
+            pos[0] += 1
+            node = ('iff', node, implication())
+        return node
+
+    def implication():
+        node = disjunction()
+        if pos[0] < len(tokens) and tokens[pos[0]] == '->':
+            pos[0] += 1
+            node = ('imp', node, implication())
+        return node
+
+    def disjunction():
+        node = conjunction()
+        while pos[0] < len(tokens) and tokens[pos[0]] == '|':
+            pos[0] += 1
+            node = ('or', node, conjunction())
+        return node
+
+    def conjunction():
+        node = unary()
+        while pos[0] < len(tokens) and tokens[pos[0]] == '&':
+            pos[0] += 1
+            node = ('and', node, unary())
+        return node
+
+    def unary():
+        if pos[0] >= len(tokens):
+            raise ValueError("Incomplete expression")
+
+        token = tokens[pos[0]]
+
+        if token == '~':
+            pos[0] += 1
+            return ('not', unary())
+
+        if token == '(':
+            pos[0] += 1
+            node = expression()
+            if pos[0] >= len(tokens) or tokens[pos[0]] != ')':
+                raise ValueError("Missing closing parenthesis")
+            pos[0] += 1
+            return node
+
+        if token in ('&', '|', '->', '<->', ')'):
+            raise ValueError("Invalid expression")
+
+        pos[0] += 1
+        return ('atom', token)
+
+    result = expression()
+
+    if pos[0] != len(tokens):
+        raise ValueError("Invalid expression")
+
+    return result
+
+
+# Step 1: Remove implications and biconditionals
+def remove_imp(node):
+    op = node[0]
+
+    if op == 'atom':
+        return node
+
+    if op == 'not':
+        return ('not', remove_imp(node[1]))
+
+    a = remove_imp(node[1])
+    b = remove_imp(node[2])
+
+    if op == 'imp':
+        return ('or', ('not', a), b)
+
+    if op == 'iff':
+        return (
+            'and',
+            ('or', ('not', a), b),
+            ('or', ('not', b), a)
+        )
+
+    return (op, a, b)
+
+
+# Step 2: Move NOT inward (NNF)
+def nnf(node, neg=False):
+    op = node[0]
+
+    if op == 'atom':
+        if neg:
+            return ('not', node)
+        return node
+
+    if op == 'not':
+        return nnf(node[1], not neg)
+
+    if op == 'and':
+        if neg:
+            return ('or', nnf(node[1], True), nnf(node[2], True))
+        return ('and', nnf(node[1]), nnf(node[2]))
+
+    if op == 'or':
+        if neg:
+            return ('and', nnf(node[1], True), nnf(node[2], True))
+        return ('or', nnf(node[1]), nnf(node[2]))
+
+
+# Step 3: Distribute OR over AND
+def distribute(node):
+    if node[0] == 'and':
+        return ('and', distribute(node[1]), distribute(node[2]))
+
+    if node[0] == 'or':
+        a = distribute(node[1])
+        b = distribute(node[2])
+
+        if a[0] == 'and':
+            return (
+                'and',
+                distribute(('or', a[1], b)),
+                distribute(('or', a[2], b))
+            )
+
+        if b[0] == 'and':
+            return (
+                'and',
+                distribute(('or', a, b[1])),
+                distribute(('or', a, b[2]))
+            )
+
+        return ('or', a, b)
+
+    return node
+
+
+# Convert expression tree to readable output
+def display(node):
+    op = node[0]
+
+    if op == 'atom':
+        return node[1]
+
+    if op == 'not':
+        return '~' + display(node[1])
+
+    if op == 'and':
+        return '(' + display(node[1]) + ' & ' + display(node[2]) + ')'
+
+    if op == 'or':
+        return '(' + display(node[1]) + ' | ' + display(node[2]) + ')'
+
+
+# Main program
+try:
+    s = input("Enter logical expression: ")
+
+    tokens = tokenize(s)
+    tree = parse(tokens)
+
+    tree = remove_imp(tree)
+    tree = nnf(tree)
+    tree = distribute(tree)
+
+    print("\nCNF Expression:")
+    print(display(tree))
+
+except Exception as e:
+    print("Invalid expression:", e)
