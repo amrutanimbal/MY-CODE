@@ -1,0 +1,241 @@
+
+# First Order Logic Resolution
+
+def is_var(x):
+    return x[0].islower()
+
+
+def parse_literal(s):
+    s = s.strip()
+    neg = s.startswith("~")
+
+    if neg:
+        s = s[1:].strip()
+
+    name = s[:s.index("(")]
+    args = s[s.index("(") + 1:-1]
+
+    if args.strip() == "":
+        args = []
+    else:
+        args = [x.strip() for x in args.split(",")]
+
+    return (neg, name, tuple(args))
+
+
+def parse_clause(s):
+    return tuple(parse_literal(x) for x in s.split("|"))
+
+
+def apply_sub(term, subs):
+    while term in subs:
+        term = subs[term]
+    return term
+
+
+def unify(x, y, subs):
+    x = apply_sub(x, subs)
+    y = apply_sub(y, subs)
+
+    if x == y:
+        return True
+
+    if is_var(x):
+        subs[x] = y
+        return True
+
+    if is_var(y):
+        subs[y] = x
+        return True
+
+    return False
+
+
+def rename(clause, suffix):
+    mapping = {}
+
+    def new_name(x):
+        if is_var(x):
+            if x not in mapping:
+                mapping[x] = x + suffix
+            return mapping[x]
+        return x
+
+    return tuple(
+        (neg, name, tuple(new_name(x) for x in args))
+        for neg, name, args in clause
+    )
+
+
+def clause_key(clause):
+    mapping = {}
+
+    def normalize(x):
+        if is_var(x):
+            if x not in mapping:
+                mapping[x] = "v" + str(len(mapping))
+            return mapping[x]
+        return x
+
+    result = []
+    for neg, name, args in clause:
+        result.append((neg, name, tuple(normalize(x) for x in args)))
+
+    return tuple(sorted(result))
+
+
+def resolve(c1, c2, count):
+    c1 = rename(c1, "_a" + str(count))
+    c2 = rename(c2, "_b" + str(count))
+
+    results = []
+
+    for l1 in c1:
+        for l2 in c2:
+
+            neg1, name1, args1 = l1
+            neg2, name2, args2 = l2
+
+            if neg1 == neg2 or name1 != name2:
+                continue
+
+            if len(args1) != len(args2):
+                continue
+
+            subs = {}
+            valid = True
+
+            for x, y in zip(args1, args2):
+                if not unify(x, y, subs):
+                    valid = False
+                    break
+
+            if not valid:
+                continue
+
+            new_clause = []
+
+            for lit in c1:
+                if lit != l1:
+                    new_clause.append(lit)
+
+            for lit in c2:
+                if lit != l2:
+                    new_clause.append(lit)
+
+            # Apply substitutions
+            final_clause = []
+
+            for neg, name, args in new_clause:
+                new_args = tuple(apply_sub(x, subs) for x in args)
+                final_clause.append((neg, name, new_args))
+
+            # Remove duplicate literals
+            final_clause = list(set(final_clause))
+
+            # Remove tautological clauses
+            tautology = False
+
+            for lit in final_clause:
+                opposite = (not lit[0], lit[1], lit[2])
+                if opposite in final_clause:
+                    tautology = True
+                    break
+
+            if not tautology:
+                results.append(tuple(final_clause))
+
+    return results
+
+
+def display(clause):
+    if not clause:
+        return "{}"
+
+    result = []
+
+    for neg, name, args in clause:
+        text = name + "(" + ",".join(args) + ")"
+
+        if neg:
+            text = "~" + text
+
+        result.append(text)
+
+    return " | ".join(result)
+
+
+def resolution(kb, query):
+
+    clauses = [parse_clause(x) for x in kb]
+
+    # Negate the query
+    query_clause = parse_literal(query)
+    neg_query = (not query_clause[0],
+                 query_clause[1],
+                 query_clause[2])
+
+    clauses.append((neg_query,))
+
+    print("\nInitial Clauses:")
+
+    for c in clauses:
+        print(display(c))
+
+    known = {clause_key(c) for c in clauses}
+    count = 0
+
+    while count < 5000:
+
+        new_clauses = []
+
+        for i in range(len(clauses)):
+            for j in range(i + 1, len(clauses)):
+
+                resolvents = resolve(
+                    clauses[i], clauses[j], count
+                )
+
+                count += 1
+
+                for r in resolvents:
+
+                    if not r:
+                        print("\nEmpty clause {} obtained!")
+                        print("Query is PROVED.")
+                        return True
+
+                    key = clause_key(r)
+
+                    if key not in known:
+                        known.add(key)
+                        new_clauses.append(r)
+                        print("Derived:", display(r))
+
+        if not new_clauses:
+            break
+
+        clauses.extend(new_clauses)
+
+    print("\nEmpty clause not obtained.")
+    print("Query is NOT PROVED.")
+    return False
+
+
+# Main Program
+
+print("FIRST ORDER LOGIC - RESOLUTION")
+
+n = int(input("\nEnter number of KB clauses: "))
+
+kb = []
+
+for i in range(n):
+    clause = input("Enter clause " + str(i + 1) + ": ")
+    kb.append(clause)
+
+query = input("\nEnter query to prove: ")
+
+print("\nApplying Resolution...")
+
+resolution(kb, query)
