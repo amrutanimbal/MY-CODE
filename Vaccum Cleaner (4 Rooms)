@@ -1,0 +1,30 @@
+
+# Vacuum Cleaner Agent for 4 Rooms
+
+rooms = {}
+
+# Get user input
+for room in ['A', 'B', 'C', 'D']:
+    rooms[room] = input("Enter status of Room " + room + " (Dirty/Clean): ").capitalize()
+
+location = input("Enter starting room (A/B/C/D): ").upper()
+
+# Clean all rooms
+for room in ['A', 'B', 'C', 'D']:
+    location = room
+
+    print("\nVacuum cleaner is in Room", location)
+
+    if rooms[location] == "Dirty":
+        print("Room is Dirty. Cleaning...")
+        rooms[location] = "Clean"
+        print("Room cleaned!")
+    else:
+        print("Room is already Clean.")
+
+# Display final status
+print("\nFinal Room Status:")
+for room in rooms:
+    print("Room", room, ":", rooms[room])
+
+print("\nAll rooms are Clean!")
