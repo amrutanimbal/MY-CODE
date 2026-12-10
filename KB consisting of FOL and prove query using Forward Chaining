@@ -1,0 +1,120 @@
+
+# Forward Reasoning in First Order Logic
+
+def is_variable(x):
+    return x[0].islower()
+
+
+def parse(atom):
+    name = atom[:atom.index("(")]
+    args = atom[atom.index("(") + 1:-1]
+    return name, [x.strip() for x in args.split(",")]
+
+
+def match(pattern, fact, subs):
+    p_name, p_args = parse(pattern)
+    f_name, f_args = parse(fact)
+
+    if p_name != f_name or len(p_args) != len(f_args):
+        return None
+
+    new_subs = subs.copy()
+
+    for p, f in zip(p_args, f_args):
+        if is_variable(p):
+            if p in new_subs:
+                if new_subs[p] != f:
+                    return None
+            else:
+                new_subs[p] = f
+        elif p != f:
+            return None
+
+    return new_subs
+
+
+def forward_chaining(facts, rules):
+    known = facts[:]
+
+    while True:
+        new_facts = []
+
+        for premises, conclusion in rules:
+
+            def apply_rule(index, subs):
+                if index == len(premises):
+                    name, args = parse(conclusion)
+
+                    for key, value in subs.items():
+                        args = [value if x == key else x for x in args]
+
+                    result = name + "(" + ",".join(args) + ")"
+
+                    if result not in known and result not in new_facts:
+                        new_facts.append(result)
+
+                    return
+
+                for fact in known:
+                    result = match(premises[index], fact, subs)
+
+                    if result is not None:
+                        apply_rule(index + 1, result)
+
+            apply_rule(0, {})
+
+        if not new_facts:
+            break
+
+        for fact in new_facts:
+            print("Derived:", fact)
+            known.append(fact)
+
+    return known
+
+
+# Main Program
+
+facts = []
+rules = []
+
+n = int(input("Enter number of facts: "))
+
+for i in range(n):
+    fact = input("Enter fact " + str(i + 1) + ": ")
+    facts.append(fact)
+
+r = int(input("\nEnter number of rules: "))
+
+for i in range(r):
+    rule = input("Enter rule " + str(i + 1) + " (A(x) & B(x) -> C(x)): ")
+
+    left, right = rule.split("->")
+
+    premises = [x.strip() for x in left.split("&")]
+    conclusion = right.strip()
+
+    rules.append((premises, conclusion))
+
+query = input("\nEnter query: ")
+
+print("\nApplying Forward Chaining...\n")
+
+result = forward_chaining(facts, rules)
+
+print("\nFinal Knowledge Base:")
+for fact in result:
+    print(fact)
+
+# Check query
+proved = False
+
+for fact in result:
+    if match(query, fact, {}) is not None:
+        proved = True
+        break
+
+if proved:
+    print("\nQuery is PROVED!")
+else:
+    print("\nQuery is NOT PROVED!")
