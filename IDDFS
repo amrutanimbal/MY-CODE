@@ -1,0 +1,54 @@
+
+# Iterative Deepening Search (IDS)
+
+def dls(graph, node, goal, depth, path):
+    if node == goal:
+        return path
+
+    if depth == 0:
+        return None
+
+    for child in graph[node]:
+        if child not in path:
+            result = dls(graph, child, goal, depth - 1, path + [child])
+
+            if result:
+                return result
+
+    return None
+
+
+def ids(graph, start, goal):
+    for depth in range(20):
+        print("\nDepth Limit:", depth)
+
+        result = dls(graph, start, goal, depth, [start])
+
+        if result:
+            return result
+
+    return None
+
+
+# Get graph input
+graph = {}
+
+n = int(input("Enter number of nodes: "))
+
+for i in range(n):
+    node = input("Enter node name: ")
+    children = input("Enter connected nodes separated by space: ").split()
+    graph[node] = children
+
+start = input("Enter starting node: ")
+goal = input("Enter goal node: ")
+
+# Perform IDS
+result = ids(graph, start, goal)
+
+if result:
+    print("\nGoal Found!")
+    print("Path:", " -> ".join(result))
+    print("Number of moves:", len(result) - 1)
+else:
+    print("\nGoal not found!")
