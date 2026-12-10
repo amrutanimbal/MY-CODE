@@ -1,0 +1,84 @@
+
+# Propositional Logic - Knowledge Base and Entailment
+
+import ast
+import itertools
+
+# Evaluate logical expression safely
+def evaluate(expr, values):
+    tree = ast.parse(expr, mode='eval')
+
+    def solve(node):
+        if isinstance(node, ast.Name):
+            return values[node.id]
+
+        elif isinstance(node, ast.Constant):
+            return node.value
+
+        elif isinstance(node, ast.BoolOp):
+            results = [solve(x) for x in node.values]
+
+            if isinstance(node.op, ast.And):
+                return all(results)
+            if isinstance(node.op, ast.Or):
+                return any(results)
+
+        elif isinstance(node, ast.UnaryOp):
+            if isinstance(node.op, ast.Not):
+                return not solve(node.operand)
+
+        else:
+            raise ValueError("Invalid logical expression")
+
+    return solve(tree.body)
+
+
+# Get Knowledge Base from user
+n = int(input("Enter number of statements in KB: "))
+
+kb = []
+
+for i in range(n):
+    statement = input("Enter statement " + str(i + 1) + ": ")
+    kb.append(statement)
+
+# Get query
+query = input("Enter query: ")
+
+# Find all propositional variables
+symbols = set()
+
+for expr in kb + [query]:
+    tree = ast.parse(expr, mode='eval')
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            symbols.add(node.id)
+
+symbols = sorted(symbols)
+
+print("\nPropositions:", symbols)
+
+# Check all possible truth values
+entailed = True
+
+print("\nTruth Table:")
+
+for values in itertools.product([False, True], repeat=len(symbols)):
+
+    assignment = dict(zip(symbols, values))
+
+    kb_result = all(evaluate(expr, assignment) for expr in kb)
+    query_result = evaluate(query, assignment)
+
+    print(assignment, "KB =", kb_result, "Query =", query_result)
+
+    if kb_result and not query_result:
+        entailed = False
+
+# Display result
+if entailed:
+    print("\nKB entails the Query.")
+    print("Result: TRUE")
+else:
+    print("\nKB does not entail the Query.")
+    print("Result: FALSE")
